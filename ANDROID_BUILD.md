@@ -1,20 +1,43 @@
-# Android APK build
+# راهنمای ساخت APK اندروید
 
-This repository is a Vite + React web game wrapped with Capacitor.
+این مخزن یک بازی React و Vite است که با Capacitor برای اندروید بسته‌بندی می‌شود.
 
-## Automatic debug APK
+شناسهٔ برنامه در `capacitor.config.json` برابر `com.neroseventin.chickenbird` است. پس از انتشار، این شناسه و کلید امضا را برای نسخه‌های بعدی عوض نکنید.
 
-A GitHub Actions workflow builds an installable **debug APK** after relevant pushes to `main`, or when manually started from the Actions tab:
+## ساخت APK آزمایشی Debug
 
-1. Open the repository on GitHub.
-2. Select **Actions** → **Build Android APK**.
-3. Select **Run workflow** if needed.
-4. Open the completed run and download the `flying-chicken-debug-apk` artifact.
+Workflow به نام **Build Android APK** بعد از تغییرات مرتبط روی شاخهٔ `main` اجرا می‌شود و از بخش **Actions** هم می‌توان آن را دستی اجرا کرد. پس از پایان موفق، Artifact با نام `flying-chicken-debug-apk` را دریافت کنید. این فایل برای آزمایش نصب است و نسخهٔ انتشار امضاشده نیست.
 
-The debug APK is suitable for device testing. It is not the signed release artifact intended for publishing on Cafe Bazaar.
+## ساخت keystore برای انتشار
 
-## Release signing
+کلید را روی رایانهٔ خود بسازید و دست‌کم دو نسخهٔ پشتیبان امن از آن و رمزهایش نگه دارید. اگر کلید گم شود، امضای به‌روزرسانی‌هایی که به همان کلید نیاز دارند ممکن نیست. keystore یا رمزهای آن را به مخزن، چت یا فایل عمومی اضافه نکنید.
 
-For publishing, create and retain your own Android upload/release keystore in a secure place. Never commit the keystore or its passwords to this repository, and never send them in chat. Configure the signing workflow with GitHub Actions secrets only after a separate release-signing workflow has been reviewed and added.
+در PowerShell ویندوز، پس از نصب JDK که ابزار `keytool` دارد، این دستور را اجرا کنید. `keytool` رمز keystore و رمز کلید را تعاملی می‌پرسد؛ رمزها را در خط فرمان ننویسید.
 
-The Android application ID is `com.neroseventin.chickenbird`. Keep it unchanged after publishing, because app updates must use the same application ID and signing identity.
+```powershell
+keytool -genkeypair -v `
+  -keystore "$env:USERPROFILE\chickenbird-upload-key.jks" `
+  -storetype JKS -keyalg RSA -keysize 3072 -validity 10000 `
+  -alias chickenbird
+```
+
+## ثبت امن GitHub Secrets
+
+مخزن را در GitHub باز کنید و بروید به **Settings → Secrets and variables → Actions → New repository secret**. چهار Secret زیر را جداگانه اضافه کنید:
+
+- `ANDROID_KEYSTORE_BASE64`: برای کپی‌کردن نسخهٔ Base64 کلید در Clipboard محلی، دستور زیر را در PowerShell اجرا کنید و خروجی Clipboard را مستقیماً در فرم Secret بچسبانید. کلید یا خروجی را در چت نفرستید و در فایل متنی ذخیره نکنید.
+
+  ```powershell
+  $keyPath = "$env:USERPROFILE\chickenbird-upload-key.jks"
+  Set-Clipboard -Value ([Convert]::ToBase64String([IO.File]::ReadAllBytes($keyPath)))
+  ```
+
+- `ANDROID_KEYSTORE_PASSWORD`: رمز keystore.
+- `ANDROID_KEY_ALIAS`: نام alias؛ در دستور بالا `chickenbird` است.
+- `ANDROID_KEY_PASSWORD`: رمز خود کلید.
+
+رمزها را فقط در فرم GitHub Secrets وارد کنید، نه در چت یا فایل‌های مخزن. پس از ثبت Secret مربوط به Base64، Clipboard را پاک یا با مقدار دیگری جایگزین کنید.
+
+## ساخت نسخهٔ Release
+
+پس از ثبت هر چهار Secret، از **Actions → Build signed Android release APK → Run workflow** اجرا کنید. Workflow شناسهٔ برنامه، امضای APK با `apksigner` و گواهی امضاکننده را بررسی می‌کند و فایل را با نام Artifact `flying-chicken-release-apk` برای ۱۴ روز نگه می‌دارد.

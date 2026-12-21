@@ -45,11 +45,12 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          test -n "$ANDROID_KEYSTORE_BASE64"
-          test -n "$ANDROID_KEYSTORE_PASSWORD"
-          test -n "$ANDROID_KEY_ALIAS"
-          test -n "$ANDROID_KEY_PASSWORD"
-          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/release-key.jks
+          test -n "$ANDROID_KEYSTORE_BASE64" || { echo "Missing ANDROID_KEYSTORE_BASE64" >&2; exit 1; }
+          test -n "$ANDROID_KEYSTORE_PASSWORD" || { echo "Missing ANDROID_KEYSTORE_PASSWORD" >&2; exit 1; }
+          test -n "$ANDROID_KEY_ALIAS" || { echo "Missing ANDROID_KEY_ALIAS" >&2; exit 1; }
+          test -n "$ANDROID_KEY_PASSWORD" || { echo "Missing ANDROID_KEY_PASSWORD" >&2; exit 1; }
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/release-key.jks
+          chmod 600 android/app/release-key.jks
           python3 - <<'PY'
           from pathlib import Path
           import re
@@ -66,23 +67,45 @@ jobs:
               }
           """
           if "signingConfigs {" not in s:
-              s = s.replace("android {", "android {" + signing, 1)
+              s, count = re.subn(r"android\s*\{", lambda match: match.group(0) + signing, s, count=1)
+              if count != 1:
+                  raise SystemExit("Could not locate android block in android/app/build.gradle")
           pattern = r"(buildTypes\s*\{\s*release\s*\{)"
-          s, n = re.subn(pattern, r"\1\n            signingConfig signingConfigs.release", s, count=1)
-          if n != 1:
+          s, count = re.subn(pattern, r"\1\n            signingConfig signingConfigs.release", s, count=1)
+          if count != 1:
               raise SystemExit("Could not locate release buildType in android/app/build.gradle")
           p.write_text(s)
           PY
 
       - name: Build signed release APK
         working-directory: android
-        run: ./gradlew assembleRelease
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: ./gradlew --no-daemon assembleRelease
 
-      - name: Verify APK signature
+      - name: Verify APK signature and application ID
         run: |
+          set -euo pipefail
           APK=$(find android/app/build/outputs/apk/release -name '*.apk' -print -quit)
           test -n "$APK"
-          apksigner verify --verbose "$APK"
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+          test -n "$SDK_ROOT"
+          BUILD_TOOLS=$(find "$SDK_ROOT/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)
+          test -x "$BUILD_TOOLS/apksigner"
+          test -x "$BUILD_TOOLS/aapt"
+          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK"
+          PACKAGE_ID=$("$BUILD_TOOLS/aapt" dump badging "$APK" | sed -n "s/^package: name='\([^']*\)'.*/\1/p")
+          test "$PACKAGE_ID" = "com.neroseventin.chickenbird" || {
+            echo "Unexpected Android application ID: $PACKAGE_ID" >&2
+            exit 1
+          }
+          echo "Verified Android application ID: $PACKAGE_ID"
+
+      - name: Remove temporary keystore
+        if: always()
+        run: rm -f android/app/release-key.jks
 
       - name: Upload signed APK
         uses: actions/upload-artifact@v4

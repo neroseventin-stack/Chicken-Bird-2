@@ -6,3 +6,11 @@ coverage/
 *.log
 .env*
 !.env.example
+
+# Android signing keys and local build files
+*.jks
+*.keystore
+*.p12
+*.pfx
+android/local.properties
+android/.gradle/
