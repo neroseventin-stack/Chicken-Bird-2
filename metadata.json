@@ -1,0 +1,6 @@
+{
+  "name": "مرغ پرنده",
+  "description": "یک بازی موبایلی ساده و جذاب با مرغ کارتونی، موانع تیغ‌دار یکپارچه مشکی و بنفش و چمن‌های سبز طبیعی.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
