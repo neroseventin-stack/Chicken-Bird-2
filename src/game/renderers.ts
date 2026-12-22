@@ -326,8 +326,10 @@ export function renderChicken(
   ctx: CanvasRenderingContext2D,
   chicken: ChickenState,
   screenX: number,
+  hue = 0,
 ): void {
   ctx.save();
+  if (hue) ctx.filter = `hue-rotate(${hue}deg) saturate(1.12)`;
   ctx.translate(screenX, chicken.y);
   ctx.scale(0.58, 0.58);
 

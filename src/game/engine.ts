@@ -47,6 +47,7 @@ export class FlyingChickenEngine {
   private bestScore = 0;
   private isNewBest = false;
   private lastProgressEmit = -1;
+  private chickenHue = 0;
 
   constructor(
     canvas: HTMLCanvasElement,
@@ -146,6 +147,21 @@ export class FlyingChickenEngine {
     this.gameState = 'PLAYING';
     this.applyControlledLift();
     this.emitHud(true);
+  }
+
+  public pause(): void {
+    if (this.gameState === 'PLAYING') {
+      this.gameState = 'PAUSED';
+      this.emitHud(true);
+    } else if (this.gameState === 'PAUSED') {
+      this.gameState = 'PLAYING';
+      this.lastTime = performance.now();
+      this.emitHud(true);
+    }
+  }
+
+  public setChickenHue(hue: number): void {
+    this.chickenHue = hue;
   }
 
   public flap(): void {
@@ -323,7 +339,7 @@ export class FlyingChickenEngine {
     renderGrass(ctx, this.viewWidth, this.grassBlades, GRASS_LOOP_WIDTH);
 
     const chickenScreenX = this.getChickenAnchorX();
-    renderChicken(ctx, this.chicken, chickenScreenX);
+    renderChicken(ctx, this.chicken, chickenScreenX, this.chickenHue);
 
     // Faint world-anchored centimeter ruler on the top black background
     // so 0 cm starts right at the chicken's starting position and measures distance forward

@@ -4,10 +4,15 @@
  * - Plays the user's custom uploaded MP3 audio file on Game Over
  */
 const GAME_OVER_AUDIO_URL = '/assets/aistudio/6561ed115f16e_7eb996f2.mp3';
+const MUTE_STORAGE_KEY = 'chicken_bird_muted_v2';
+
+function readMuted(): boolean {
+  try { return localStorage.getItem(MUTE_STORAGE_KEY) === 'true'; } catch { return false; }
+}
 
 class GameSoundEngine {
   private ctx: AudioContext | null = null;
-  private muted = false;
+  private muted = readMuted();
   private gameOverAudio: HTMLAudioElement | null = null;
 
   public isMuted(): boolean {
@@ -16,6 +21,7 @@ class GameSoundEngine {
 
   public setMuted(muted: boolean): void {
     this.muted = muted;
+    try { localStorage.setItem(MUTE_STORAGE_KEY, String(muted)); } catch {}
     if (this.gameOverAudio) {
       this.gameOverAudio.muted = muted;
       if (muted) {

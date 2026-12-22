@@ -1,4 +1,4 @@
-export type GameState = 'TITLE' | 'PLAYING' | 'GAME_OVER' | 'VICTORY';
+export type GameState = 'TITLE' | 'PLAYING' | 'PAUSED' | 'GAME_OVER' | 'VICTORY';
 
 export interface SpikeVertex {
   /** World X position of this vertex */
