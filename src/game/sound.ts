@@ -3,7 +3,7 @@
  * - Synthesizes light flap/score/victory cues via Web Audio API
  * - Plays the user's custom uploaded MP3 audio file on Game Over
  */
-const GAME_OVER_AUDIO_URL = '/assets/aistudio/6561ed115f16e_7eb996f2.mp3';
+const GAME_OVER_AUDIO_URL = '/assets/aistudio/video_2026-12-23_15-13-59.mp3';
 const MUTE_STORAGE_KEY = 'chicken_bird_muted_v2';
 
 function readMuted(): boolean {
